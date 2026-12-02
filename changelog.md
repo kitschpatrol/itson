@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
+
+## [0.7.9] - 2026-12-02
+
+### Fixed
+
+- Reject malformed cron expressions that previously passed configuration validation, and correct the schedule descriptions shown during task registration for some expressions.
+- Pick up terminal line-wrapping fixes for interactive credential prompts in `@clack/prompts` 1.9.
+
+### Security
+
+- Raise the minimum `minimatch` version to 11.0.10 to address three advisories in the glob matcher used for log-upload ignore patterns (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, and GHSA-hqmv-qgp3-jx75).
+
+### Documentation
+
+- Update the contributing guide to explain how the changelog is maintained and simplify the guidance on unsolicited pull requests.
+
+### Maintenance
+
+- Backfill the repository changelog, run `chagent` 0.8 during release version bumps, and update the GitHub release-notes action to v3.
+- Refresh runtime dependency requirements for the AWS S3 SDK, `lognow`, `plist`, `plur` 7, and `semver`.
+- Update shared-config, tsdown, Vitest, brewpub, and the CLI help generator, and remove redundant lint settings and an obsolete dependency release-age exemption.
+- Update pnpm to 12.25.1 and refresh the GitHub Actions for pnpm setup, repository metadata sync, and automated dependency-update pull requests.
+
 ## [0.7.8] - 2026-11-02
 
 ### Maintenance
@@ -342,3 +366,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.7.6]: https://github.com/kitschpatrol/itson/compare/v0.7.5...v0.7.6
 [0.7.7]: https://github.com/kitschpatrol/itson/compare/v0.7.6...v0.7.7
 [0.7.8]: https://github.com/kitschpatrol/itson/compare/v0.7.7...v0.7.8
+[0.7.9]: https://github.com/kitschpatrol/itson/compare/v0.7.8...v0.7.9
