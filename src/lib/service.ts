@@ -35,8 +35,8 @@ async function getServiceState(label: string): Promise<{ isLoaded: boolean; isRu
  *   bootstrapped. Applications are also started.
  * - `updated`: the plist changed, so the service was reloaded. Applications are
  *   also restarted.
- * - `started`: the application was already registered but not running, so it was
- *   started. Never returned for tasks.
+ * - `started`: the application was already registered but not running, so it
+ *   was started. Never returned for tasks.
  * - `unchanged`: nothing needed to be done.
  */
 export type ServiceOutcome = 'registered' | 'started' | 'unchanged' | 'updated'
