@@ -41,6 +41,9 @@ function compileRegex(source: string, flags: string | undefined, context: z.Refi
 			code: 'custom',
 			message: `Invalid regular expression: ${error instanceof Error ? error.message : String(error)}`,
 		})
+		// Zod documents returning its `never`-typed NEVER sentinel to abort a transform
+		// after reporting an issue; any other value would widen the parsed type.
+		// eslint-disable-next-line ts/no-unsafe-never
 		return z.NEVER
 	}
 }
