@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
 
+## [0.7.10] - 2027-01-01
+
+### Added
+
+- Support `@midnight` as a task schedule for running every day at midnight local time with `cron-parser` 5.12.
+
+### Changed
+
+- Update the schedule descriptions shown during task registration for single-value cron ranges such as `0-0` with `cronstrue` 3.71.
+
+### Fixed
+
+- Keep ANSI color codes and terminal line wrapping out of redirected itson output, including launchd's `*.out.log` and `*.err.log` files, with `lognow` 0.9.
+- Pick up rendering fixes for interactive credential prompts in `@clack/prompts` 1.9.1.
+
+### Security
+
+- Raise the minimum `minimatch` version to 11.0.31 to address advisories in the glob matcher used for log-upload ignore patterns (GHSA-p9q2-3w37-w9wr, GHSA-49wm-jrhm-7jr8, GHSA-2mvf-44v5-7m6v, GHSA-x3pc-7mcg-p4r2, and GHSA-69rp-mmxg-f33g).
+
+### Documentation
+
+- Update the contributing guide to explain that brewpub publishes the Homebrew formula.
+
+### Maintenance
+
+- Refresh runtime dependency requirements for the AWS S3 SDK, `plist` 6, and `yargs`.
+- Update shared-config to 8.16, document a lint exception for Zod's `z.NEVER` return, and extend the license copyright notice through 2027.
+- Update `chagent` to 0.11 and refresh tsdown, brewpub, and the CLI help generator.
+- Update pnpm to 12.31.0, migrate the ESLint 10 exception for `eslint-plugin-jsx-a11y` to a `:peer` override, and approve tsdown's agent skills.
+- Use `git merge-base --is-ancestor` to verify that release tags point to commits on the default branch.
+- Refresh the GitHub Actions for Node.js setup, release notes, release publishing, repository metadata sync, and automated dependency-update pull requests.
+
 ## [0.7.9] - 2026-12-02
 
 ### Fixed
@@ -367,3 +399,4 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
 [0.7.7]: https://github.com/kitschpatrol/itson/compare/v0.7.6...v0.7.7
 [0.7.8]: https://github.com/kitschpatrol/itson/compare/v0.7.7...v0.7.8
 [0.7.9]: https://github.com/kitschpatrol/itson/compare/v0.7.8...v0.7.9
+[0.7.10]: https://github.com/kitschpatrol/itson/compare/v0.7.9...v0.7.10
