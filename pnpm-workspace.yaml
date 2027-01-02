@@ -1,5 +1,4 @@
 allowBuilds:
-  '@github/keytar': true
   unrs-resolver: true
 overrides:
   # Remove once the installed version declares ESLint 10 support.

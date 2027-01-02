@@ -300,6 +300,7 @@ Though the tool is written in TypeScript, the actual functionality is provided b
 
 #### Keychain
 
+- [@napi-rs/keyring](https://github.com/Brooooooklyn/keyring-node)
 - [@github/keytar](https://github.com/github/node-keytar)
 - [keytar-forked](https://github.com/shiftkey/node-keytar)
 - [node-keytar](https://github.com/makeproaudio/node-keytar)

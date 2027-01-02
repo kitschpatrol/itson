@@ -1,26 +1,31 @@
-import keytar from '@github/keytar'
+import { AsyncEntry, findCredentialsAsync } from '@napi-rs/keyring'
 import { log } from 'lognow'
 import plur from 'plur'
-import { KEYCHAIN_SERVICE } from '../../lib/constants.js'
+import { KEYCHAIN_ACCOUNTS, KEYCHAIN_SERVICE } from '../../lib/constants.js'
 import { unregisterAll } from '../service'
 
 async function clearCredentials() {
 	log.info('Clearing credentials...')
-	const credentials = await keytar.findCredentials(KEYCHAIN_SERVICE)
+	let clearedCount = 0
 
-	if (credentials.length === 0) {
-		log.debug('No credentials found')
-		return
+	// Goes by known accounts because findCredentialsAsync silently omits any
+	// credential whose secret it isn't allowed to read
+	for (const account of Object.values(KEYCHAIN_ACCOUNTS)) {
+		log.debug(`Deleting credential for ${account}`)
+		if (await new AsyncEntry(KEYCHAIN_SERVICE, account).deletePassword()) {
+			clearedCount++
+		}
 	}
 
-	log.debug(`Found ${credentials.length} credentials`)
-
-	for (const credential of credentials) {
-		log.debug(`Deleting credential for ${credential.account}`)
-		await keytar.deletePassword(KEYCHAIN_SERVICE, credential.account)
+	// Deletion only covers the default keychain, while this searches all of them
+	const remaining = await findCredentialsAsync(KEYCHAIN_SERVICE)
+	for (const { account } of remaining) {
+		log.warn(
+			`Credential for ${account} isn't in the default keychain. Delete it manually in Keychain Access.`,
+		)
 	}
 
-	log.info(`Cleared ${credentials.length} ${plur('credential', credentials.length)}`)
+	log.info(`Cleared ${clearedCount} ${plur('credential', clearedCount)}`)
 }
 
 /**

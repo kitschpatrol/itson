@@ -2,7 +2,7 @@ import { defineConfig } from 'tsdown'
 
 export default defineConfig({
 	deps: {
-		neverBundle: ['@github/keytar'],
+		neverBundle: ['@napi-rs/keyring'],
 	},
 	dts: false,
 	entry: './src/bin/cli.ts',

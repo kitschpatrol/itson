@@ -1,5 +1,5 @@
 // @case-police-ignore Api
-import keytar from '@github/keytar'
+import { AsyncEntry } from '@napi-rs/keyring'
 import { Octokit } from '@octokit/rest'
 import { execa } from 'execa'
 import findVersions from 'find-versions'
@@ -12,7 +12,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import semver from 'semver'
 import type { ItsonConfig } from '../../lib/config.js'
-import { KEYCHAIN_SERVICE } from '../../lib/constants.js'
+import { KEYCHAIN_ACCOUNTS, KEYCHAIN_SERVICE } from '../../lib/constants.js'
 import {
 	checkOnline,
 	getVersion,
@@ -22,7 +22,6 @@ import {
 	unzip,
 } from '../../lib/utilities.js'
 
-const GITHUB_PAT_ACCOUNT = 'github-pat'
 const V_PREFIX_REGEX = /^v/v
 
 /** Per-request limit for GitHub API calls. */
@@ -45,7 +44,8 @@ function createOctokit(pat: string): Octokit {
 }
 
 async function getGitHubPat(): Promise<string | undefined> {
-	let pat = (await keytar.getPassword(KEYCHAIN_SERVICE, GITHUB_PAT_ACCOUNT)) ?? undefined
+	const entry = new AsyncEntry(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNTS.githubPat)
+	let pat = (await entry.getPassword()) ?? undefined
 
 	if (pat === undefined || pat.length === 0) {
 		log.warn('GitHub Personal Access Token not found')
@@ -64,7 +64,7 @@ async function getGitHubPat(): Promise<string | undefined> {
 
 		pat = newPat
 
-		await keytar.setPassword(KEYCHAIN_SERVICE, GITHUB_PAT_ACCOUNT, pat)
+		await entry.setPassword(pat)
 		log.info('GitHub PAT saved securely in your keychain.')
 	}
 

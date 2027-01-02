@@ -1,5 +1,5 @@
 /**
- * End-to-end keychain tests using `@github/keytar`.
+ * End-to-end keychain tests using `@napi-rs/keyring`.
  *
  * These tests exercise the real macOS Keychain Services API to verify that
  * credential storage works as it would in production.
@@ -13,97 +13,89 @@
  * On non-macOS platforms, the entire test suite is skipped.
  */
 
-import type keytarModule from '@github/keytar'
+import { AsyncEntry, findCredentialsAsync } from '@napi-rs/keyring'
 import { afterAll, describe, expect, it } from 'vitest'
 
 const TEST_SERVICE = `itson-cli-test-${Date.now()}`
 
-// Skip on non-macOS platforms (keytar requires macOS Keychain / Linux libsecret)
-const isMac = process.platform === 'darwin'
-const describeOnMac = isMac ? describe : describe.skip
-
-// Only import keytar on macOS to avoid native module load errors on Linux
-let kt: typeof keytarModule
-if (isMac) {
-	const keytarImport = await import('@github/keytar')
-	kt = keytarImport.default
-}
+// Skip on non-macOS platforms, which don't have the macOS Keychain
+const describeOnMac = process.platform === 'darwin' ? describe : describe.skip
 
 describeOnMac('Keychain Integration (macOS)', () => {
 	// Clean up any leftover test credentials
 	afterAll(async () => {
-		const credentials = await kt.findCredentials(TEST_SERVICE)
+		const credentials = await findCredentialsAsync(TEST_SERVICE)
 		for (const cred of credentials) {
-			await kt.deletePassword(TEST_SERVICE, cred.account)
+			await new AsyncEntry(TEST_SERVICE, cred.account).deletePassword()
 		}
 	})
 
 	describe('setPassword / getPassword', () => {
 		it('should store and retrieve a password', async () => {
-			await kt.setPassword(TEST_SERVICE, 'test-account', 'test-secret-value')
+			await new AsyncEntry(TEST_SERVICE, 'test-account').setPassword('test-secret-value')
 
-			const result = await kt.getPassword(TEST_SERVICE, 'test-account')
+			const result = await new AsyncEntry(TEST_SERVICE, 'test-account').getPassword()
 			expect(result).toBe('test-secret-value')
 		})
 
 		it('should return null for a non-existent account', async () => {
-			const result = await kt.getPassword(TEST_SERVICE, 'non-existent-account')
+			const result = await new AsyncEntry(TEST_SERVICE, 'non-existent-account').getPassword()
 			expect(result).toBeNull()
 		})
 
 		it('should overwrite existing password', async () => {
-			await kt.setPassword(TEST_SERVICE, 'overwrite-test', 'original-value')
-			await kt.setPassword(TEST_SERVICE, 'overwrite-test', 'updated-value')
+			await new AsyncEntry(TEST_SERVICE, 'overwrite-test').setPassword('original-value')
+			await new AsyncEntry(TEST_SERVICE, 'overwrite-test').setPassword('updated-value')
 
-			const result = await kt.getPassword(TEST_SERVICE, 'overwrite-test')
+			const result = await new AsyncEntry(TEST_SERVICE, 'overwrite-test').getPassword()
 			expect(result).toBe('updated-value')
 		})
 
 		it('should handle special characters in passwords', async () => {
 			const specialPassword = 'p@$$w0rd!#%^&*()_+-=[]{}|;:,.<>?/~`'
-			await kt.setPassword(TEST_SERVICE, 'special-chars', specialPassword)
+			await new AsyncEntry(TEST_SERVICE, 'special-chars').setPassword(specialPassword)
 
-			const result = await kt.getPassword(TEST_SERVICE, 'special-chars')
+			const result = await new AsyncEntry(TEST_SERVICE, 'special-chars').getPassword()
 			expect(result).toBe(specialPassword)
 		})
 
 		it('should handle unicode in passwords', async () => {
 			const unicodePassword = '密码测试 パスワード 🔐🔑'
-			await kt.setPassword(TEST_SERVICE, 'unicode-test', unicodePassword)
+			await new AsyncEntry(TEST_SERVICE, 'unicode-test').setPassword(unicodePassword)
 
-			const result = await kt.getPassword(TEST_SERVICE, 'unicode-test')
+			const result = await new AsyncEntry(TEST_SERVICE, 'unicode-test').getPassword()
 			expect(result).toBe(unicodePassword)
 		})
 
 		it('should handle long passwords', async () => {
 			const longPassword = 'a'.repeat(10_000)
-			await kt.setPassword(TEST_SERVICE, 'long-password', longPassword)
+			await new AsyncEntry(TEST_SERVICE, 'long-password').setPassword(longPassword)
 
-			const result = await kt.getPassword(TEST_SERVICE, 'long-password')
+			const result = await new AsyncEntry(TEST_SERVICE, 'long-password').getPassword()
 			expect(result).toBe(longPassword)
 		})
 
 		it('should handle very short password', async () => {
-			await kt.setPassword(TEST_SERVICE, 'short-password', 'x')
+			await new AsyncEntry(TEST_SERVICE, 'short-password').setPassword('x')
 
-			const result = await kt.getPassword(TEST_SERVICE, 'short-password')
+			const result = await new AsyncEntry(TEST_SERVICE, 'short-password').getPassword()
 			expect(result).toBe('x')
 		})
 	})
 
 	describe('deletePassword', () => {
 		it('should delete an existing password and return true', async () => {
-			await kt.setPassword(TEST_SERVICE, 'to-delete', 'delete-me')
+			await new AsyncEntry(TEST_SERVICE, 'to-delete').setPassword('delete-me')
 
-			const deleted = await kt.deletePassword(TEST_SERVICE, 'to-delete')
+			const deleted = await new AsyncEntry(TEST_SERVICE, 'to-delete').deletePassword()
 			expect(deleted).toBe(true)
 
-			const result = await kt.getPassword(TEST_SERVICE, 'to-delete')
+			const result = await new AsyncEntry(TEST_SERVICE, 'to-delete').getPassword()
 			expect(result).toBeNull()
 		})
 
 		it('should return false when deleting a non-existent password', async () => {
-			const deleted = await kt.deletePassword(TEST_SERVICE, 'never-existed')
+			const deleted = await new AsyncEntry(TEST_SERVICE, 'never-existed').deletePassword()
 			expect(deleted).toBe(false)
 		})
 	})
@@ -112,24 +104,24 @@ describeOnMac('Keychain Integration (macOS)', () => {
 		const findService = `${TEST_SERVICE}-find`
 
 		afterAll(async () => {
-			const credentials = await kt.findCredentials(findService)
+			const credentials = await findCredentialsAsync(findService)
 			for (const cred of credentials) {
-				await kt.deletePassword(findService, cred.account)
+				await new AsyncEntry(findService, cred.account).deletePassword()
 			}
 		})
 
 		it('should return empty array when no credentials exist', async () => {
 			const emptyService = `${TEST_SERVICE}-empty-${Date.now()}`
-			const credentials = await kt.findCredentials(emptyService)
+			const credentials = await findCredentialsAsync(emptyService)
 			expect(credentials).toEqual([])
 		})
 
 		it('should find all credentials for a service', async () => {
-			await kt.setPassword(findService, 'account-1', 'secret-1')
-			await kt.setPassword(findService, 'account-2', 'secret-2')
-			await kt.setPassword(findService, 'account-3', 'secret-3')
+			await new AsyncEntry(findService, 'account-1').setPassword('secret-1')
+			await new AsyncEntry(findService, 'account-2').setPassword('secret-2')
+			await new AsyncEntry(findService, 'account-3').setPassword('secret-3')
 
-			const credentials = await kt.findCredentials(findService)
+			const credentials = await findCredentialsAsync(findService)
 
 			expect(credentials).toHaveLength(3)
 
@@ -142,9 +134,9 @@ describeOnMac('Keychain Integration (macOS)', () => {
 		})
 
 		it('should reflect deletions in findCredentials', async () => {
-			await kt.deletePassword(findService, 'account-2')
+			await new AsyncEntry(findService, 'account-2').deletePassword()
 
-			const credentials = await kt.findCredentials(findService)
+			const credentials = await findCredentialsAsync(findService)
 			expect(credentials).toHaveLength(2)
 
 			const accounts = credentials.map((c) => c.account).toSorted()
@@ -156,9 +148,9 @@ describeOnMac('Keychain Integration (macOS)', () => {
 		const workflowService = `${TEST_SERVICE}-workflow`
 
 		afterAll(async () => {
-			const credentials = await kt.findCredentials(workflowService)
+			const credentials = await findCredentialsAsync(workflowService)
 			for (const cred of credentials) {
-				await kt.deletePassword(workflowService, cred.account)
+				await new AsyncEntry(workflowService, cred.account).deletePassword()
 			}
 		})
 
@@ -167,14 +159,14 @@ describeOnMac('Keychain Integration (macOS)', () => {
 			const pat = 'github_pat_test_1234567890abcdef'
 
 			// Initially no PAT stored
-			const initial = await kt.getPassword(workflowService, account)
+			const initial = await new AsyncEntry(workflowService, account).getPassword()
 			expect(initial).toBeNull()
 
 			// Store PAT (simulates first-run prompt)
-			await kt.setPassword(workflowService, account, pat)
+			await new AsyncEntry(workflowService, account).setPassword(pat)
 
 			// Retrieve PAT (simulates subsequent runs)
-			const stored = await kt.getPassword(workflowService, account)
+			const stored = await new AsyncEntry(workflowService, account).getPassword()
 			expect(stored).toBe(pat)
 		})
 
@@ -185,28 +177,28 @@ describeOnMac('Keychain Integration (macOS)', () => {
 			const secretKey = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'
 
 			// Store both credentials
-			await kt.setPassword(workflowService, accessKeyAccount, accessKey)
-			await kt.setPassword(workflowService, secretKeyAccount, secretKey)
+			await new AsyncEntry(workflowService, accessKeyAccount).setPassword(accessKey)
+			await new AsyncEntry(workflowService, secretKeyAccount).setPassword(secretKey)
 
 			// Retrieve both
-			const storedAccess = await kt.getPassword(workflowService, accessKeyAccount)
-			const storedSecret = await kt.getPassword(workflowService, secretKeyAccount)
+			const storedAccess = await new AsyncEntry(workflowService, accessKeyAccount).getPassword()
+			const storedSecret = await new AsyncEntry(workflowService, secretKeyAccount).getPassword()
 			expect(storedAccess).toBe(accessKey)
 			expect(storedSecret).toBe(secretKey)
 		})
 
 		it('should simulate the reset command (clear all credentials)', async () => {
 			// Find all credentials
-			const credentials = await kt.findCredentials(workflowService)
+			const credentials = await findCredentialsAsync(workflowService)
 			expect(credentials.length).toBeGreaterThan(0)
 
 			// Delete each one (mirrors reset.ts clearCredentials logic)
 			for (const credential of credentials) {
-				await kt.deletePassword(workflowService, credential.account)
+				await new AsyncEntry(workflowService, credential.account).deletePassword()
 			}
 
 			// Verify all cleared
-			const remaining = await kt.findCredentials(workflowService)
+			const remaining = await findCredentialsAsync(workflowService)
 			expect(remaining).toHaveLength(0)
 		})
 	})
@@ -215,27 +207,27 @@ describeOnMac('Keychain Integration (macOS)', () => {
 		const concurrentService = `${TEST_SERVICE}-concurrent`
 
 		afterAll(async () => {
-			const credentials = await kt.findCredentials(concurrentService)
+			const credentials = await findCredentialsAsync(concurrentService)
 			for (const cred of credentials) {
-				await kt.deletePassword(concurrentService, cred.account)
+				await new AsyncEntry(concurrentService, cred.account).deletePassword()
 			}
 		})
 
 		it('should handle concurrent writes to different accounts', async () => {
 			const writes = Array.from({ length: 10 }, async (_, i) =>
-				kt.setPassword(concurrentService, `concurrent-${i}`, `value-${i}`),
+				new AsyncEntry(concurrentService, `concurrent-${i}`).setPassword(`value-${i}`),
 			)
 
 			await Promise.all(writes)
 
 			// Verify all were written
-			const credentials = await kt.findCredentials(concurrentService)
+			const credentials = await findCredentialsAsync(concurrentService)
 			expect(credentials).toHaveLength(10)
 		})
 
 		it('should handle concurrent reads', async () => {
 			const reads = Array.from({ length: 10 }, async (_, i) =>
-				kt.getPassword(concurrentService, `concurrent-${i}`),
+				new AsyncEntry(concurrentService, `concurrent-${i}`).getPassword(),
 			)
 
 			const results = await Promise.all(reads)

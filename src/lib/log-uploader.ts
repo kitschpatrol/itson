@@ -1,5 +1,5 @@
 import { ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
-import keytar from '@github/keytar'
+import { AsyncEntry } from '@napi-rs/keyring'
 import { log } from 'lognow'
 import { minimatch } from 'minimatch'
 import { createHash } from 'node:crypto'
@@ -7,7 +7,7 @@ import { createReadStream } from 'node:fs'
 import { readdir, stat } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import type { ItsonLogUploadStrategyS3 } from './config'
-import { KEYCHAIN_SERVICE } from './constants'
+import { KEYCHAIN_ACCOUNTS, KEYCHAIN_SERVICE } from './constants'
 import { promptForSecret } from './utilities'
 
 /**
@@ -37,14 +37,6 @@ export type SyncResult = {
 }
 
 export class S3FolderSync {
-	private static get keychainAccessKeyAccount() {
-		return 's3-access-key'
-	}
-
-	private static get keychainSecretKeyAccount() {
-		return 's3-secret-key'
-	}
-
 	private readonly config: ItsonLogUploadStrategyS3
 	private readonly ignorePatterns: string[]
 
@@ -60,8 +52,8 @@ export class S3FolderSync {
 	 * Clear stored credentials (useful for switching accounts or troubleshooting)
 	 */
 	static async clearCredentials(): Promise<void> {
-		await keytar.deletePassword(KEYCHAIN_SERVICE, this.keychainAccessKeyAccount)
-		await keytar.deletePassword(KEYCHAIN_SERVICE, this.keychainSecretKeyAccount)
+		await new AsyncEntry(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNTS.s3AccessKey).deletePassword()
+		await new AsyncEntry(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNTS.s3SecretKey).deletePassword()
 
 		log.info('S3 credentials cleared from keychain.')
 	}
@@ -70,8 +62,8 @@ export class S3FolderSync {
 	 * Get S3 access key ID from keychain or prompt for it
 	 */
 	private static async getAccessKeyId(): Promise<string | undefined> {
-		let accessKeyId =
-			(await keytar.getPassword(KEYCHAIN_SERVICE, this.keychainAccessKeyAccount)) ?? undefined
+		const entry = new AsyncEntry(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNTS.s3AccessKey)
+		let accessKeyId = (await entry.getPassword()) ?? undefined
 
 		if (accessKeyId === undefined || accessKeyId.length === 0) {
 			log.warn('S3 Access Key ID not found')
@@ -86,7 +78,7 @@ export class S3FolderSync {
 			}
 
 			accessKeyId = newAccessKeyId
-			await keytar.setPassword(KEYCHAIN_SERVICE, this.keychainAccessKeyAccount, accessKeyId)
+			await entry.setPassword(accessKeyId)
 			log.info('S3 Access Key ID saved securely in your keychain.')
 		}
 
@@ -97,8 +89,8 @@ export class S3FolderSync {
 	 * Get S3 secret access key from keychain or prompt for it
 	 */
 	private static async getSecretAccessKey(): Promise<string | undefined> {
-		let secretAccessKey =
-			(await keytar.getPassword(KEYCHAIN_SERVICE, this.keychainSecretKeyAccount)) ?? undefined
+		const entry = new AsyncEntry(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNTS.s3SecretKey)
+		let secretAccessKey = (await entry.getPassword()) ?? undefined
 
 		if (secretAccessKey === undefined || secretAccessKey.length === 0) {
 			log.warn('S3 Secret Access Key not found')
@@ -113,7 +105,7 @@ export class S3FolderSync {
 			}
 
 			secretAccessKey = newSecretAccessKey
-			await keytar.setPassword(KEYCHAIN_SERVICE, this.keychainSecretKeyAccount, secretAccessKey)
+			await entry.setPassword(secretAccessKey)
 			log.info('S3 Secret Access Key saved securely in your keychain.')
 		}
 
