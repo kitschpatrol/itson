@@ -49,16 +49,6 @@ export class S3FolderSync {
 	}
 
 	/**
-	 * Clear stored credentials (useful for switching accounts or troubleshooting)
-	 */
-	static async clearCredentials(): Promise<void> {
-		await new AsyncEntry(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNTS.s3AccessKey).deletePassword()
-		await new AsyncEntry(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNTS.s3SecretKey).deletePassword()
-
-		log.info('S3 credentials cleared from keychain.')
-	}
-
-	/**
 	 * Get S3 access key ID from keychain or prompt for it
 	 */
 	private static async getAccessKeyId(): Promise<string | undefined> {
